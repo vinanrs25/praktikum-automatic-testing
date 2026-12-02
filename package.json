@@ -1,0 +1,12 @@
+{
+  "name": "lab14-cypress",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run --browser chrome"
+  },
+  "devDependencies": {
+    "cypress": "^16.0.0"
+  }
+}

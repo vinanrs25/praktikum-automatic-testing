@@ -1,0 +1,84 @@
+name: Pipeline Pengujian
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:        # tombol "Run workflow" di tab Actions
+
+jobs:
+  unit:
+    name: 1. Unit test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest unit -v
+
+  integration:
+    name: 2. Integration test
+    needs: unit             # jalan hanya jika unit test lulus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest integration objectives -v
+
+  api:
+    name: 3. API test (Postman)
+    needs: integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm install -g postman-cli
+      - name: Jalankan aplikasi
+        run: python app_login.py > server.log 2>&1 &
+      - name: Tunggu aplikasi siap
+        run: curl -sf --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8000/
+      - name: Jalankan koleksi Postman
+        run: postman collection run postman/lab14.postman_collection.json
+
+  e2e:
+    name: 4. System test (Cypress)
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm install
+      - run: npx cypress install
+      - name: Jalankan aplikasi
+        run: python app_login.py > server.log 2>&1 &
+      - name: Tunggu aplikasi siap
+        run: curl -sf --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8000/
+      - run: npx cypress run --browser chrome
+      - name: Simpan screenshot jika gagal
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-cypress
+          path: cypress/screenshots
+
+  deploy:
+    name: 5. Deploy (simulasi)
+    needs: e2e              # quality gate: semua test harus lulus
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Semua quality gate lulus. Di proyek nyata, di sini aplikasi dirilis."
