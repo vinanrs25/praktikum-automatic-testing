@@ -7,6 +7,7 @@ from nilai import hitung_nilai_akhir
     ((61, 61, 61),  "Lulus"),
     ((-1, 60, 60),  "Error: Nilai tidak valid"),
     ((101, 60, 60), "Error: Nilai tidak valid"),
+    ((60, 92, 36), "Lulus"),
     # PRAKTIK: tambahkan kombinasi tugas, uts, uas yang BERBEDA-BEDA
     #          dengan nilai akhir tepat 60 (hitung manual dulu)
 ])
